@@ -5,6 +5,12 @@ All notable changes to the public Z-mag releases are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 Version tags use [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- BEM matrix: orient the boundary facets outward before assembling the double-layer elements, so that the open-boundary demagnetising field of model `demag` is correct and independent of the number of MPI ranks
+
 ## [1.0.0] - 2026-09-09
 
 ### Added
