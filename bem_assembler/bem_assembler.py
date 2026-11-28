@@ -438,6 +438,7 @@ class BEMAssembler:
                 local_bnd_facets_array, 
                 True
             )
+            bnd_f_to_n = self._orient_facets_outward(local_bnd_facets_array, bnd_f_to_n)
         
         bnd_nodes = list(set(bnd_f_to_n.reshape(-1)))
 
@@ -585,6 +586,28 @@ class BEMAssembler:
 
         return bnd_data_per_rank
     
+    def _orient_facets_outward(self, facets, f_to_n):
+        """Order the corners of each boundary facet so that its normal points out of the domain.
+
+        The double-layer elements of ``compute_belement`` take their sign from the corner order.
+        In DOLFINx 0.11 the last argument of ``entities_to_geometry`` is ``permute``: the corners
+        come in the order of the reference entity, not with an outward normal.
+        """
+        if f_to_n.shape[0] == 0:
+            return f_to_n
+        tdim = self.domain.topology.dim
+        f2c = self.domain.topology.connectivity(tdim - 1, tdim)
+        x = self.domain.geometry.x
+        cells = np.array([f2c.links(f)[0] for f in facets], dtype=np.int32)
+        centroids = x[self.domain.geometry.dofmap[cells]].mean(axis=1)
+        p = x[f_to_n]
+        normals = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
+        inward = np.einsum("ij,ij->i", normals, p[:, 0] - centroids) < 0
+        oriented = np.array(f_to_n, copy=True)
+        oriented[inward, 1] = f_to_n[inward, 2]
+        oriented[inward, 2] = f_to_n[inward, 1]
+        return oriented
+
     def bnd_local_to_bnd_global(self, rank_k, local_idx):
         """
         Convert local boundary node index to global BEM matrix index.
